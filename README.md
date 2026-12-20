@@ -10,12 +10,12 @@ An entry for the make.fun contest Hourly Solana Trading Bot Sprint, slug u-vinzs
 
 Graded with the kit grader on the published dev window, one hundred and thirty six hourly bars of FARTCOIN, JITOSOL, POPCAT, RAY, SOL, WETH and WIF.
 
-| measure | bot | buy and hold |
-| --- | --- | --- |
-| net PnL (USDC) | -169.40 | -869.34 |
-| return | -1.69% | -8.69% |
-| max drawdown | 2.73% | 10.92% |
-| trades | 58 | 7 |
+| measure | bot | momentum baseline | buy and hold |
+| --- | --- | --- | --- |
+| net PnL (USDC) | -169.40 | -268.23 | -869.34 |
+| return | -1.69% | -2.68% | -8.69% |
+| max drawdown | 2.73% | 5.66% | 10.92% |
+| trades | 58 | 19 | 7 |
 
 The same bot at double fees returns -259.97 USDC against -887.60 for buy and hold, and the two grader runs produced identical action logs. Stress runs on rolling 72 bar windows of the dev data beat buy and hold in eleven of seventeen cuts, with a median margin of +223 USDC and a worst drawdown of 4.6 percent.
 
