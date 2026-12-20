@@ -123,6 +123,8 @@ class State:
 
 
 def _ema(values, span):
+    if not values:
+        return 0.0
     alpha = 2.0 / (span + 1.0)
     out = values[0]
     for v in values[1:]:
@@ -288,6 +290,8 @@ class Strategy:
 
     def _buys(self, state, targets, fraction):
         equity = state.equity
+        if equity <= 0 or not targets:
+            return []
         held_value = sum(state.value(s, p["qty"]) for s, p in state.positions.items())
         budget = min(int(equity * EXPOSURE) - held_value, state.cash)
         floor = max(1_000_000, int(equity * MIN_TRADE))
@@ -302,9 +306,13 @@ class Strategy:
             notional = min(notional, room)
             depth = state.depth_at(symbol)
             if depth is not None:
+                # A drained or malformed pool cannot be priced: skip it rather than divide by zero.
+                usable = [d for d in depth if d > 0]
+                if not usable:
+                    continue
                 scale = 10 ** state.hello["capital"]["quote_scale"]
-                inv_depth = sum(1.0 / d for d in depth)
-                cap = int(IMPACT_BUDGET_BPS / BPS * scale / inv_depth) if inv_depth > 0 else notional
+                inv_depth = sum(1.0 / d for d in usable)
+                cap = int(IMPACT_BUDGET_BPS / BPS * scale / inv_depth)
                 notional = min(notional, cap)
             if notional >= floor:
                 orders.append({
