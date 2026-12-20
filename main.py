@@ -22,6 +22,7 @@ MAX_BOT_LINE = 65_536
 EMA_SLOW = 24
 MOM_BARS = 24
 VOL_BARS = 24
+MIN_RETURNS = 8
 MIN_VOL = 0.0025
 TOP_N = 4
 WEIGHT_CAP = 0.24
@@ -156,14 +157,14 @@ class Strategy:
     def _vol(self, symbol):
         closes = self.closes[symbol]
         n = min(VOL_BARS, len(closes) - 1)
-        if n < 8:
+        if n < MIN_RETURNS:
             return None
         rets = []
         for i in range(len(closes) - n, len(closes)):
             a, b = closes[i - 1], closes[i]
             if a and b and a > 0 and b > 0:
                 rets.append(math.log(b / a))
-        if len(rets) < 8:
+        if len(rets) < MIN_RETURNS:
             return None
         mean = sum(rets) / len(rets)
         var = sum((r - mean) ** 2 for r in rets) / (len(rets) - 1)
@@ -341,6 +342,8 @@ def main():
     for line in _read_lines(sys.stdin.buffer):
         msg = json.loads(line)
         kind = msg.get("type")
+        if state is None and kind != "hello":
+            raise SystemExit("the first message must be hello, got %r" % (kind,))
         if kind == "hello":
             state = State(msg)
             strategy.on_hello(state)
@@ -349,8 +352,9 @@ def main():
             orders = strategy.on_batch(state)
             out = {"type": "reply", "seq": msg["seq"], "orders": orders}
             text = json.dumps(out, separators=(",", ":"))
-            if len(text.encode("utf-8")) > MAX_BOT_LINE:
-                raise SystemExit("reply over the line limit")
+            size = len(text.encode("utf-8"))
+            if size > MAX_BOT_LINE:
+                raise SystemExit("reply is %d bytes, over the %d byte line limit" % (size, MAX_BOT_LINE))
             sys.stdout.write(text + "\n")
             sys.stdout.flush()
         elif kind == "done":
